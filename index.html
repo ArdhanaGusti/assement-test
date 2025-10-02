@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes CRUD</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .note-list {
+      margin-top: 20px;
+    }
+    .note {
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Notes CRUD</h1>
+
+  <div>
+    <h3>Create a New Note</h3>
+    <form id="note-form">
+      <input type="text" id="note-title" placeholder="Title" required /><br><br>
+      <textarea id="note-content" placeholder="Content" required></textarea><br><br>
+      <button type="submit">Create Note</button>
+    </form>
+  </div>
+
+  <div class="note-list" id="note-list">
+    <h3>All Notes</h3>
+  </div>
+
+  <script>
+    const apiUrl = 'http://localhost:3000/notes';
+    const noteListElement = document.getElementById('note-list');
+    const noteForm = document.getElementById('note-form');
+    const titleInput = document.getElementById('note-title');
+    const contentInput = document.getElementById('note-content');
+
+    const fetchNotes = async () => {
+      try {
+        const response = await fetch(apiUrl);
+        const notes = await response.json();
+        displayNotes(notes);
+      } catch (error) {
+        console.error('Error fetching notes:', error);
+      }
+    };
+
+    const displayNotes = (notes) => {
+      noteListElement.innerHTML = '<h3>All Notes</h3>';
+      notes.forEach(note => {
+        const noteDiv = document.createElement('div');
+        noteDiv.classList.add('note');
+        noteDiv.innerHTML = `
+          <h4>${note.title}</h4>
+          <p>${note.content}</p>
+          <button onclick="editNote(${note.id}, '${note.title}', '${note.content}')">Edit</button>
+          <button onclick="deleteNote(${note.id})">Delete</button>
+        `;
+        noteListElement.appendChild(noteDiv);
+      });
+    };
+
+    noteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = titleInput.value;
+      const content = contentInput.value;
+
+      const newNote = { title, content };
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newNote)
+        });
+        const createdNote = await response.json();
+        fetchNotes();
+        titleInput.value = '';
+        contentInput.value = '';
+      } catch (error) {
+        console.error('Error creating note:', error);
+      }
+    });
+
+    const editNote = (id, currentTitle, currentContent) => {
+      const newTitle = prompt('Edit Title:', currentTitle);
+      const newContent = prompt('Edit Content:', currentContent);
+
+      if (newTitle && newContent) {
+        fetch(`${apiUrl}/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: newTitle, content: newContent })
+        })
+        .then(() => fetchNotes())
+        .catch(error => console.error('Error updating note:', error));
+      }
+    };
+
+    const deleteNote = (id) => {
+      if (confirm('Are you sure you want to delete this note?')) {
+        fetch(`${apiUrl}/${id}`, {
+          method: 'DELETE',
+        })
+        .then(() => fetchNotes())
+        .catch(error => console.error('Error deleting note:', error));
+      }
+    };
+
+    fetchNotes();
+  </script>
+</body>
+</html>
